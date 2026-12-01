@@ -8,3 +8,5 @@ build/
 *.mv.db
 *.trace.db
 .DS_Store
+
+.gradle-cache/

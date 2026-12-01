@@ -43,6 +43,37 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Lỗi hệ thống", req, List.of());
     }
 
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleValidation(
+            org.springframework.web.bind.MethodArgumentNotValidException ex, HttpServletRequest req) {
+        var details = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> new ApiError.FieldViolation(e.getField(), e.getDefaultMessage())).toList();
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "D? li?u kh?ng h?p l?", req, details);
+    }
+
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            IllegalArgumentException.class})
+    public ResponseEntity<ApiError> handleBadRequest(Exception ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Y?u c?u kh?ng h?p l?", req, List.of());
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleConflict(Exception ex, HttpServletRequest req) {
+        return build(HttpStatus.CONFLICT, "CONFLICT", "D? li?u b? tr?ng ho?c vi ph?m r?ng bu?c", req, List.of());
+    }
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ApiError> handleBusiness(BusinessException ex, HttpServletRequest req) {
+        return build(ex.getStatus(), ex.getError(), ex.getMessage(), req, List.of());
+    }
+
+    @ExceptionHandler(vn.rikkei.cinemabox.payment.PaymentFailedException.class)
+    public ResponseEntity<ApiError> handlePayment(Exception ex, HttpServletRequest req) {
+        return build(HttpStatus.PAYMENT_REQUIRED, "PAYMENT_FAILED", ex.getMessage(), req, List.of());
+    }
+
     protected ResponseEntity<ApiError> build(HttpStatus status, String error, String message,
                                              HttpServletRequest req, List<ApiError.FieldViolation> details) {
         ApiError body = ApiError.of(status.value(), error, message, req.getRequestURI(), details);
